@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- TV Maroc player - build r8-final (legal panels; contact address set) -->
+<!-- TV Maroc player - build r9b (privacy: Unity Ads only; boot permission restored) -->
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
@@ -284,29 +284,26 @@
       <p>هاد التطبيق كيعرض البث المباشر ديال قنوات تلفزة مغربية، كتنشرو القنوات نفسها. ما كاينش حساب، ما كاينش تسجيل، وما كاينش ملف شخصي.</p>
 
       <h3>الأذونات اللي كيطلب التطبيق</h3>
-      <p>الإنترنت، وحالة الشبكة، ومعرّف الإشهار (AD_ID). معرّف الإشهار كيستعملو SDK الإشهار اللي مذكور لتحت، ماشي التطبيق.</p>
+      <p>الإنترنت وحالة الشبكة: باش تحمل الصفحة والبث.</p>
+      <p>معرّف الإشهار (AD_ID): كيستعملو SDK الإشهار.</p>
+      <p>أذونات الإشهار: مواضيع الإشهار وقياس التحويل (ACCESS_ADSERVICES_TOPICS و ACCESS_ADSERVICES_ATTRIBUTION).</p>
+      <p>WAKE_LOCK و FOREGROUND_SERVICE: باش يبقى التطبيق شاعل وقت تحميل الإشهار.</p>
+      <p>RECEIVE_BOOT_COMPLETED: كيجي من SDK الإشهار، باش يبقى تحميل الإشهار خدام من بعد ما يتشعل التيليفون.</p>
+      <p>ما كاينش أي إذن للموقع الجغرافي، ولا لجهات الاتصال، ولا للكاميرا، ولا للميكرو، ولا للتخزين.</p>
 
-      <h3>الإشهار دابا: Start.io فقط</h3>
-      <p>فهاد النسخة، التطبيق كيستعمل غير Start.io (StartApp) باش يعرض بانير فأسفل الشاشة. ما كاينش أي شبكة إشهار أخرى.</p>
-      <p>Start.io يمكن ليها تجمع معرّف الإشهار ديال الجهاز، ومعطيات تقنية عادية (نوع الجهاز، نظام التشغيل، اللغة، معلومات على الشبكة)، ومعطيات على التفاعل مع الإشهار، ومعلومات على مصدر تنصيب التطبيق (install referrer)، باش تعرض وتقيس الإشهار. هاد المعطيات كتخضع لسياسة الخصوصية ديال Start.io:</p>
-      <p><a href="https://www.start.io/policy/privacy-policy/" target="_blank" rel="noopener">https://www.start.io/policy/privacy-policy/</a></p>
+      <h3>الإشهار دابا: Unity Ads</h3>
+      <p>التطبيق كيعرض بانير فأسفل الشاشة. الإشهار كيجيبو Unity Ads. ما كاينش أي شبكة إشهار أخرى فالتطبيق.</p>
+      <p>Unity Ads يمكن ليها تجمع معرّف الإشهار ديال الجهاز، ومعطيات تقنية عادية (نوع الجهاز، نظام التشغيل، اللغة، معلومات على الشبكة)، ومعطيات على التفاعل مع الإشهار، باش تعرض وتقيس الإشهار. هاد المعطيات كتخضع لسياسة الخصوصية ديال Unity Ads:</p>
+      <p><a href="https://unity.com/legal/game-player-and-app-user-privacy-policy" target="_blank" rel="noopener">https://unity.com/legal/game-player-and-app-user-privacy-policy</a></p>
 
       <h3>شبكات إشهار أخرى: ممكن من بعد</h3>
-      <p>يمكن فنسخة جاية نزيدو شبكات إشهار أخرى، بحال Google AdMob و Unity Ads و AppLovin. <b>دابا حتى وحدة منهم ما كاينة فالتطبيق.</b> هاد الصفحة كتتبدل قبل ما نستعملو أي شبكة جديدة.</p>
-
-      <h3>شنو يمكن لهاد الشبكات تجمع إلا استعملناها</h3>
-      <p>إلا تزادت شي شبكة من هادوك، يمكن ليها تجمع: معرّف الإشهار، معلومات على الجهاز والنظام، معلومات تقنية على الاتصال، ومعطيات على التفاعل مع الإشهار. كل شبكة كتبين فسياسة الخصوصية ديالها شنو كتجمع بالضبط:</p>
-      <ul>
-        <li>Google AdMob: <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener">policies.google.com/technologies/partner-sites</a> · <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">policies.google.com/privacy</a></li>
-        <li>Unity Ads: <a href="https://unity.com/legal/game-player-and-app-user-privacy-policy" target="_blank" rel="noopener">unity.com/legal/game-player-and-app-user-privacy-policy</a></li>
-        <li>AppLovin: سياسة الخصوصية ديالها غادي تتزاد هنا قبل ما نستعملوها.</li>
-      </ul>
+      <p>يمكن فنسخة جاية نزيدو شبكة إشهار أخرى. هاد الصفحة كتتبدل قبل ما نستعملو أي شبكة جديدة، وكتوضح ساعتها شنو كتجمع.</p>
 
       <h3>شنو ما كنديروش</h3>
       <ul>
         <li>ما كنطلبو لا الموقع الجغرافي ولا جهات الاتصال.</li>
         <li>ما كندخلوش للكاميرا ولا للميكرو.</li>
-        <li>ما كاينش أي SDK ديال التحليلات ولا ديال تتبع الاستعمال، غير SDK الإشهار اللي فوق.</li>
+        <li>ما كاينش أي SDK ديال التحليلات ولا ديال تتبع الاستعمال، غير SDK الإشهار المذكور فوق.</li>
         <li>حنا ما كنبيعو وما كنشاركو حتى معطية مع شي جهة، غير إلا طلبو القانون.</li>
         <li>ما كاينش سيرفر ديالنا: التطبيق كيحمل الصفحة من GitHub Pages، والبث كيجي من عند القنوات.</li>
       </ul>
@@ -328,23 +325,20 @@
       <p>Cette application affiche les flux en direct de chaînes de télévision marocaines, publiés par les chaînes elles-mêmes. Aucun compte, aucune inscription, aucun profil personnel.</p>
 
       <h3>Autorisations demandées</h3>
-      <p>Internet, état du réseau, et l'identifiant publicitaire (AD_ID). Cet identifiant est utilisé par le SDK publicitaire cité ci-dessous, pas par l'application.</p>
+      <p>Internet et état du réseau : pour charger la page et les flux.</p>
+      <p>Identifiant publicitaire (AD_ID) : utilisé par le SDK publicitaire.</p>
+      <p>Autorisations publicitaires : thèmes publicitaires et mesure des conversions (ACCESS_ADSERVICES_TOPICS et ACCESS_ADSERVICES_ATTRIBUTION).</p>
+      <p>WAKE_LOCK et FOREGROUND_SERVICE : pour que l'application reste active pendant le chargement des annonces.</p>
+      <p>RECEIVE_BOOT_COMPLETED : apportée par le SDK publicitaire, pour que le chargement des annonces continue de fonctionner après le redémarrage du téléphone.</p>
+      <p>Aucune autorisation pour la localisation, les contacts, la caméra, le microphone ou le stockage.</p>
 
-      <h3>Publicité aujourd'hui : Start.io uniquement</h3>
-      <p>Dans cette version, l'application utilise uniquement Start.io (StartApp) pour afficher une bannière en bas de l'écran. Aucun autre réseau publicitaire n'est intégré.</p>
-      <p>Start.io peut collecter l'identifiant publicitaire de l'appareil, des données techniques courantes (modèle, version du système, langue, informations réseau) des données d'interaction avec les annonces, et des informations d'attribution d'installation (install referrer), afin de diffuser et de mesurer la publicité. Ces données relèvent de la politique de confidentialité de Start.io :</p>
-      <p><a href="https://www.start.io/policy/privacy-policy/" target="_blank" rel="noopener">https://www.start.io/policy/privacy-policy/</a></p>
+      <h3>Publicité aujourd'hui : Unity Ads</h3>
+      <p>L'application affiche une bannière en bas de l'écran. Les annonces sont servies par Unity Ads. Aucun autre réseau publicitaire n'est intégré.</p>
+      <p>Unity Ads peut collecter l'identifiant publicitaire de l'appareil, des données techniques courantes (modèle, version du système, langue, informations réseau) et des données d'interaction avec les annonces, afin de diffuser et de mesurer la publicité. Ces données relèvent de la politique de confidentialité d'Unity Ads :</p>
+      <p><a href="https://unity.com/legal/game-player-and-app-user-privacy-policy" target="_blank" rel="noopener">https://unity.com/legal/game-player-and-app-user-privacy-policy</a></p>
 
       <h3>D'autres réseaux publicitaires : possible plus tard</h3>
-      <p>Une version future pourrait intégrer d'autres réseaux, par exemple Google AdMob, Unity Ads ou AppLovin. <b>Aucun d'eux n'est présent dans l'application aujourd'hui.</b> Cette page sera mise à jour avant l'ajout de tout nouveau réseau.</p>
-
-      <h3>Ce que ces réseaux peuvent collecter s'ils sont ajoutés</h3>
-      <p>Si l'un de ces réseaux est ajouté, il pourra collecter : l'identifiant publicitaire, des informations sur l'appareil et le système, des données techniques de connexion, et des données d'interaction avec les annonces. Chaque réseau détaille ce qu'il collecte dans sa propre politique :</p>
-      <ul>
-        <li>Google AdMob : <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener">policies.google.com/technologies/partner-sites</a> · <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">policies.google.com/privacy</a></li>
-        <li>Unity Ads : <a href="https://unity.com/legal/game-player-and-app-user-privacy-policy" target="_blank" rel="noopener">unity.com/legal/game-player-and-app-user-privacy-policy</a></li>
-        <li>AppLovin : sa politique de confidentialité sera ajoutée ici avant son intégration.</li>
-      </ul>
+      <p>Une version future pourrait intégrer un autre réseau publicitaire. Cette page sera mise à jour avant son ajout, et précisera alors ce qu'il collecte.</p>
 
       <h3>Ce qui n'est pas fait</h3>
       <ul>
