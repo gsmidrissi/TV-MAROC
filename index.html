@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- TV Maroc player - build r11 (fullscreen fill mode + fill/whole-frame button) -->
+<!-- TV Maroc player - build r12 (fullscreen: fill mode + landscape lock) -->
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
@@ -864,8 +864,29 @@
     fsBtn.textContent = on ? "⤡" : "⛶";
     fsBtn.setAttribute("aria-label", on ? "خروج من ملء الشاشة / Quitter le plein écran" : "ملء الشاشة / Plein écran");
   }
-  document.addEventListener("fullscreenchange", syncFsButton);
-  document.addEventListener("webkitfullscreenchange", syncFsButton);
+  // Landscape while fullscreen. The app's own requested orientation does not drive the native
+  // video fullscreen, so the page asks for it here. The call is only allowed while the document
+  // is in fullscreen, which is exactly when we make it; anything refused is ignored.
+  function lockLandscape(){
+    try {
+      if(screen.orientation && screen.orientation.lock){
+        var p = screen.orientation.lock("landscape");
+        if(p && p.catch){ p.catch(function(){}); }
+      }
+    } catch(e){}
+  }
+  function unlockOrientation(){
+    try {
+      if(screen.orientation && screen.orientation.unlock){ screen.orientation.unlock(); }
+    } catch(e){}
+  }
+  function onFullscreenChange(){
+    syncFsButton();
+    if(fsElement() || stage.classList.contains("fs-fallback")){ lockLandscape(); }
+    else { unlockOrientation(); }
+  }
+  document.addEventListener("fullscreenchange", onFullscreenChange);
+  document.addEventListener("webkitfullscreenchange", onFullscreenChange);
   document.addEventListener("keydown", function(e){
     if(e.key === "Escape" && stage.classList.contains("fs-fallback")){ cssFullscreen(false); }
   });
