@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- TV Maroc player - build r22 (TvAds.modal for overlays, MREC grid + home slots) -->
+<!-- TV Maroc player - build r23 (ABR starts at a sane bitrate + cap to player size; all streams segment-checked) -->
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
@@ -1017,6 +1017,13 @@
         fragLoadingTimeOut: 20000,
         enableWorker: false,
         lowLatencyMode: false,
+        // Start at a sane bitrate (~1.2 Mbit/s) instead of the top rung:
+        // 2M's first level is 5 Mbit/s, which timed out the 15 s load watchdog
+        // on mobile connections. ABR ramps up once real throughput is measured.
+        abrEwmaDefaultEstimate: 1200000,
+        // Never fetch a level larger than the player on screen (card view
+        // stays low; fullscreen may ramp up).
+        capLevelToPlayerSize: true,
         xhrSetup: function(xhr, url){
           if(snrtQs && url.indexOf("cdn.live.easybroadcast.io") >= 0){
             xhr.open("GET", url + (url.indexOf("?") >= 0 ? "&" : "?") + snrtQs, true);
@@ -1164,7 +1171,7 @@
   // the broadcasters' own player gets the whole screen in the sheet, which is the size it lays out best at
   // ---- footer: ONE source for the date, so the Arabic and French halves cannot disagree.
   // Change LIST_UPDATED whenever the channel list itself is re-checked. Format: YYYY-MM-DD.
-  var LIST_UPDATED = "2026-12-17";
+  var LIST_UPDATED = "2026-12-18";
   var MONTHS_AR = ["يناير","فبراير","مارس","أبريل","ماي","يونيو","يوليوز","غشت","شتنبر","أكتوبر","نونبر","ديسمبر"];
   var MONTHS_FR = ["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];
   function fmtListDate(iso, months){
