@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- TV Maroc player - build r9b (privacy: Unity Ads only; boot permission restored) -->
+<!-- TV Maroc player - build r11 (fullscreen fill mode + fill/whole-frame button) -->
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
@@ -47,6 +47,20 @@
   .stage{position:relative; width:100%; aspect-ratio:16/9; background:#000}
   .stage video{position:absolute; inset:0; width:100%; height:100%; border:0; display:block; background:#000}
 
+  /* Fullscreen: the video element itself goes fullscreen through the Fullscreen API, so the
+     picture keeps its own surface when the layout changes. The CSS expansion further down is
+     only the fallback for a browser that refuses the API call. */
+  #video:fullscreen{position:fixed; inset:0; width:100vw; height:100vh; object-fit:contain; background:#000}
+  #video:-webkit-full-screen{position:fixed; inset:0; width:100vw; height:100vh; object-fit:contain; background:#000}
+  .stage.fs-fallback{position:fixed; inset:0; z-index:60; width:100vw; height:100vh; aspect-ratio:auto; border-radius:0; background:#000}
+  .stage.fs-fallback video{position:absolute; inset:0; width:100%; height:100%; object-fit:contain}
+  /* fill mode, fullscreen only: cover crops the sides instead of leaving black bars.
+     The card view keeps contain, so nothing is cropped when not in fullscreen. */
+  #video.fs-cover:fullscreen{object-fit:cover}
+  #video.fs-cover:-webkit-full-screen{object-fit:cover}
+  .stage.fs-fallback.fs-cover video{object-fit:cover}
+  body.fs-fallback{overflow:hidden}
+
   /* full-screen sheet for the broadcasters' own players */
   .sheet{position:fixed; inset:0; z-index:60; background:#000; display:none; flex-direction:column}
   .sheet.show{display:flex}
@@ -83,6 +97,7 @@
     align-items:center; justify-content:center; cursor:pointer;
   }
   .stage[data-state="playing"] .fsbtn, .stage[data-state="buffering"] .fsbtn{display:flex}
+  .fitbtn{top:60px; font-size:12px; font-weight:700; letter-spacing:0}
   .soundpill{
     position:absolute; bottom:10px; inset-inline-start:10px; z-index:7; display:none;
     align-items:center; gap:8px; min-height:44px; padding:0 14px; border-radius:999px;
@@ -230,6 +245,7 @@
       <video id="video" playsinline webkit-playsinline preload="none"></video>
       <div class="badge-live"><i></i>مباشر</div>
       <button class="fsbtn" id="fsBtn" type="button" aria-label="ملء الشاشة / Plein écran">⛶</button>
+      <button class="fsbtn fitbtn" id="fitBtn" type="button" aria-label="ملء الشاشة / Remplir l'écran">ملء</button>
       <button class="soundpill" id="soundhint" type="button">🔇 اضغط للصوت · Activer le son</button>
 
       <div class="overlay show" id="ov">
@@ -637,6 +653,29 @@
     unmute();
   });
   stage.addEventListener("touchend", function(){ unmute(); }, {passive:true});
+  // ---- Fill vs fit
+  // In fullscreen the picture fills the screen (cover, sides cropped) unless the user asked for
+  // the whole frame (contain, with bars). A tap on the picture in fullscreen switches between the
+  // two, and the choice is remembered. The card view is always contain, so nothing is cropped there.
+  var FIT_KEY = "tvmaroc.fit";
+  var fitBtn = document.getElementById("fitBtn");
+  var fitCover = true;
+  try { fitCover = (localStorage.getItem(FIT_KEY) || "cover") !== "contain"; } catch(e){}
+  function applyFit(){
+    video.classList.toggle("fs-cover", fitCover);
+    fitBtn.textContent = fitCover ? "ملء" : "كامل";
+    fitBtn.setAttribute("aria-label", fitCover
+      ? "ملء الشاشة — كليكي باش تشوف الصورة كاملة / Remplir l'écran — touchez pour voir toute l'image"
+      : "الصورة كاملة — كليكي باش تعمر الشاشة / Image entière — touchez pour remplir l'écran");
+  }
+  function setFit(on){
+    fitCover = !!on;
+    try { localStorage.setItem(FIT_KEY, fitCover ? "cover" : "contain"); } catch(e){}
+    applyFit();
+  }
+  applyFit();
+  fitBtn.onclick = function(ev){ ev.stopPropagation(); setFit(!fitCover); };
+
   video.addEventListener("click", function(){ unmute(); });
   document.addEventListener("pointerdown", function(){ unmute(); }, {once:true});
   document.addEventListener("touchstart", function(){ unmute(); }, {once:true, passive:true});
@@ -768,12 +807,75 @@
   video.addEventListener("waiting", function(){ if(stage.getAttribute("data-state")==="playing") setState("buffering"); });
   video.addEventListener("stalled", function(){ if(stage.getAttribute("data-state")==="playing") setState("buffering"); });
 
+  // ---- Fullscreen
+  // The button asks the video element itself for fullscreen. Expanding #stage with CSS lost the
+  // video surface on Android (the picture went black), so CSS is only the last-resort fallback,
+  // and in that case the video is re-attached after the resize.
+  function fsElement(){
+    return document.fullscreenElement || document.webkitFullscreenElement || null;
+  }
+  function inFullscreen(){
+    return !!fsElement() || stage.classList.contains("fs-fallback");
+  }
+  function reattachVideo(){
+    if(!video || !(video.currentSrc || video.src)) return;
+    var wasPlaying = !video.paused;
+    try { video.pause(); } catch(e){}
+    video.style.transform = "translateZ(0)";
+    setTimeout(function(){
+      video.style.transform = "";
+      if(wasPlaying){ var pr = video.play(); if(pr && pr.catch){ pr.catch(function(){}); } }
+    }, 60);
+  }
+  function cssFullscreen(on){
+    stage.classList.toggle("fs-fallback", !!on);
+    document.body.classList.toggle("fs-fallback", !!on);
+    reattachVideo();
+    syncFsButton();
+  }
+  function enterFullscreen(){
+    var req = video.requestFullscreen || video.webkitRequestFullscreen || video.webkitRequestFullScreen;
+    if(req){
+      try {
+        var r = req.call(video);
+        if(r && r.catch){ r.catch(function(){ cssFullscreen(true); }); }
+        return;
+      } catch(e){}
+    }
+    if(video.webkitEnterFullscreen){
+      try { video.webkitEnterFullscreen(); return; } catch(e){}
+    }
+    cssFullscreen(true);
+  }
+  function exitFullscreen(){
+    // CSS fallback has no browser fullscreen state to leave, so clear it directly
+    if(stage.classList.contains("fs-fallback")){ cssFullscreen(false); return; }
+    if(document.exitFullscreen){
+      var r = document.exitFullscreen();
+      if(r && r.catch){ r.catch(function(){ cssFullscreen(false); }); }
+      return;
+    }
+    if(document.webkitExitFullscreen){ document.webkitExitFullscreen(); return; }
+    if(video.webkitExitFullscreen){ video.webkitExitFullscreen(); return; }
+    cssFullscreen(false);
+  }
+  function syncFsButton(){
+    var on = inFullscreen();
+    fsBtn.textContent = on ? "⤡" : "⛶";
+    fsBtn.setAttribute("aria-label", on ? "خروج من ملء الشاشة / Quitter le plein écran" : "ملء الشاشة / Plein écran");
+  }
+  document.addEventListener("fullscreenchange", syncFsButton);
+  document.addEventListener("webkitfullscreenchange", syncFsButton);
+  document.addEventListener("keydown", function(e){
+    if(e.key === "Escape" && stage.classList.contains("fs-fallback")){ cssFullscreen(false); }
+  });
+
   fsBtn.onclick = function(ev){
     ev.stopPropagation();
-    if(document.fullscreenElement){ document.exitFullscreen(); return; }
-    if(stage.requestFullscreen){ stage.requestFullscreen().catch(function(){}); }
-    else if(video.webkitEnterFullscreen){ video.webkitEnterFullscreen(); }
+    if(inFullscreen()){ exitFullscreen(); } else { enterFullscreen(); }
+    setTimeout(syncFsButton, 120);
   };
+  syncFsButton();
 
   // the broadcasters' own player gets the whole screen in the sheet, which is the size it lays out best at
   // ---- footer: ONE source for the date, so the Arabic and French halves cannot disagree.
