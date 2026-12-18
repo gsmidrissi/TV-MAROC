@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- TV Maroc player - build r18 (two screens, back control pinned top right) -->
+<!-- TV Maroc player - build r20 (TvAds.modal for overlays, MREC grid slot) -->
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
@@ -66,6 +66,8 @@
     background:transparent; border:1px dashed rgba(230,180,85,.35);
     justify-content:center; gap:6px; cursor:default;
   }
+  /* the grid slot is a Start.io MREC (300x250, ratio 1.2): 184 wide, 153 tall, centred in the row */
+  .tile.ad.mrec{height:153px; min-height:153px; align-self:center; padding:8px 6px}
   .adlabel{font-size:11px; letter-spacing:.14em; color:var(--accent2); font-weight:700}
   .adar{font-size:13px; color:#c9d2de; font-weight:600}
   .adfr{font-size:11px; color:var(--muted)}
@@ -866,6 +868,7 @@
     if(!hls || !hls.levels || hls.levels.length < 2) return;
     renderQSheet();
     qSheet.classList.add("open");
+    overlayOpened("quality");
   };
   qSheet.onclick = function(ev){ if(ev.target === qSheet) closeQSheet(); };
   document.addEventListener("keydown", function(ev){ if(ev.key === "Escape") closeQSheet(); });
@@ -930,7 +933,11 @@
     var multi = !!(hls && hls.levels && hls.levels.length > 1);
     qBtn.classList.toggle("hide", !multi);
   }
-  function closeQSheet(){ if(qSheet) qSheet.classList.remove("open"); }
+  function closeQSheet(){
+    if(!qSheet || !qSheet.classList.contains("open")) return;
+    qSheet.classList.remove("open");
+    overlayClosed("quality");
+  }
   function renderQSheet(){
     if(!qList) return;
     qList.innerHTML = "";
@@ -1184,6 +1191,7 @@
     if(!p) return;
     p.classList.add("open");
     document.body.style.overflow = "hidden";
+    overlayOpened(id);
     var b = p.querySelector(".lg-body"); if(b) b.scrollTop = 0;
   }
   function closeLegal(id){
@@ -1191,6 +1199,7 @@
     if(!p) return;
     p.classList.remove("open");
     document.body.style.overflow = "";
+    overlayClosed(id);
   }
   function wireLegal(){
     document.querySelectorAll("[data-legal]").forEach(function(b){
@@ -1302,22 +1311,64 @@
     } catch(e){ return 0; }
   }
   function adCard(id, wide){
-    var d = el("div", wide ? "adwide" : "tile ad");
+    var d = el("div", wide ? "adwide" : ("tile ad" + (id === "grid" ? " mrec" : "")));
     d.setAttribute("data-ad-slot", id);
     d.appendChild(el("div","adlabel", "إعلان · PUB"));
     d.appendChild(el("div","adar", "مساحة إعلانية"));
     d.appendChild(el("div","adfr", "Espace publicitaire"));
     return d;
   }
+  // Any overlay the page draws sits under the native banners, so every overlay must suspend
+  // them: one registry, so no future sheet can forget it.
+  var openOverlays = {};
+  function adsSuspended(){
+    for(var k in openOverlays){ if(openOverlays[k]) return true; }
+    return document.visibilityState === "hidden";
+  }
+  // modal() is the cheap path: the app keeps the rects and just hides or restores the views.
+  // Older app builds without modal() fall back to clear() + place().
+  function adsHasModal(){
+    try {
+      return !!(window.TvAds && typeof TvAds.version === "function" && Number(TvAds.version()) >= 1 &&
+                typeof TvAds.modal === "function");
+    } catch(e){ return false; }
+  }
+  function overlayOpened(id){
+    openOverlays[id] = true;
+    if(adsHasModal()){
+      try { TvAds.modal(true); } catch(e){ syncAdSlots(); }
+    } else {
+      syncAdSlots();
+    }
+  }
+  function overlayClosed(id){
+    delete openOverlays[id];
+    // restore only after the closing animation has finished, so the banner never pops over a fade
+    setTimeout(function(){
+      if(adsHasModal()){
+        try { TvAds.modal(false); return; } catch(e){}
+      }
+      syncAdSlots();
+    }, 280);
+  }
+
   function syncAdSlots(){
     if(!adSlotCount) return;
+    var suspended = adsSuspended();
     adSlots.forEach(function(s){
       if(!s.el || !s.el.isConnected){ try { TvAds.clear(s.id); } catch(e){} return; }
+      // only place on a slot that is really laid out and really on screen
+      var laidOut = s.el.getClientRects().length > 0 && s.el.offsetParent !== null;
       var r = s.el.getBoundingClientRect();
-      var visible = r.width > 0 && r.bottom > 0 && r.top < window.innerHeight;
+      var onScreen = laidOut && r.width >= 40 && r.height >= 20 &&
+                     r.bottom > 0 && r.top < window.innerHeight &&
+                     r.right > 0 && r.left < window.innerWidth;
       try {
-        if(visible){ TvAds.place(s.id, Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)); }
-        else { TvAds.clear(s.id); }
+        if(!suspended && onScreen){
+          TvAds.place(s.id, Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height));
+        } else {
+          TvAds.clear(s.id);
+        }
       } catch(e){}
     });
   }
@@ -1342,7 +1393,7 @@
         adSlots.push({id: "grid", el: g});
       }
     }
-    syncAdSlots();
+    requestAnimationFrame(syncAdSlots);
   }
 
   // ---- two screens: home (no player) and channel (player + ads)
@@ -1466,6 +1517,7 @@
     adRaf = requestAnimationFrame(function(){ adRaf = 0; syncAdSlots(); });
   }
   window.addEventListener("scroll", queueAdSync, {passive:true});
+  document.addEventListener("visibilitychange", function(){ syncAdSlots(); });
   window.addEventListener("resize", queueAdSync);
   window.addEventListener("orientationchange", queueAdSync);
 
