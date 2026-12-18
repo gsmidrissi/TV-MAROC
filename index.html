@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- TV Maroc player - build r20 (TvAds.modal for overlays, MREC grid slot) -->
+<!-- TV Maroc player - build r22 (TvAds.modal for overlays, MREC grid + home slots) -->
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
@@ -68,6 +68,9 @@
   }
   /* the grid slot is a Start.io MREC (300x250, ratio 1.2): 184 wide, 153 tall, centred in the row */
   .tile.ad.mrec{height:153px; min-height:153px; align-self:center; padding:8px 6px}
+  /* the home slot: its own full-width row inside the home grid, holding one centred MREC card */
+  .adrow{display:flex; justify-content:center; margin-top:22px; padding:0 2px}
+  .adrow .tile.ad.mrec{flex:0 0 auto; width:184px; max-width:100%}
   .adlabel{font-size:11px; letter-spacing:.14em; color:var(--accent2); font-weight:700}
   .adar{font-size:13px; color:#c9d2de; font-weight:600}
   .adfr{font-size:11px; color:var(--muted)}
@@ -1292,10 +1295,14 @@
   // ask the app to draw its banner over it. The contract the app implements:
   //   window.TvAds = {
   //     version(): number,                       // >= 1
-  //     slots(): number,                         // how many banners it can place (0, 1 or 2)
+  //     slots(): number,                         // how many banners it can place (0, 1, 2 or 3)
   //     place(id, left, top, width, height),     // CSS px, relative to the WebView viewport
-  //     clear(id)                                // slot not visible any more
+  //     clear(id),                               // slot not visible any more
+  //     modal(boolean)                           // an overlay of the page is covering it
   //   }
+  // Slot ids: "top" (full width, under the player), "grid" (MREC in قنوات أخرى) and "home" (MREC
+  // between the rows of the home grid). slots() === 3 is what asks for the home slot: an app that
+  // still answers 2 keeps the two-slot layout, so no empty ad box is ever drawn on home.
   // Without TvAds, or with slots() === 0, no slot is drawn and the app keeps its docked bottom
   // banner exactly as it is today.
   var adSlots = [];
@@ -1307,11 +1314,11 @@
       if(Number(TvAds.version()) < 1) return 0;
       var n = parseInt(TvAds.slots(), 10);
       if(isNaN(n)) return 0;
-      return Math.max(0, Math.min(2, n));
+      return Math.max(0, Math.min(3, n));
     } catch(e){ return 0; }
   }
   function adCard(id, wide){
-    var d = el("div", wide ? "adwide" : ("tile ad" + (id === "grid" ? " mrec" : "")));
+    var d = el("div", wide ? "adwide" : ("tile ad" + (id === "grid" || id === "home" ? " mrec" : "")));
     d.setAttribute("data-ad-slot", id);
     d.appendChild(el("div","adlabel", "إعلان · PUB"));
     d.appendChild(el("div","adar", "مساحة إعلانية"));
@@ -1357,6 +1364,8 @@
     var suspended = adsSuspended();
     adSlots.forEach(function(s){
       if(!s.el || !s.el.isConnected){ try { TvAds.clear(s.id); } catch(e){} return; }
+      // the home slot is placed only while the home screen is the one on screen
+      var notHome = s.id === "home" && !(route && route.screen === "home");
       // only place on a slot that is really laid out and really on screen
       var laidOut = s.el.getClientRects().length > 0 && s.el.offsetParent !== null;
       var r = s.el.getBoundingClientRect();
@@ -1364,13 +1373,39 @@
                      r.bottom > 0 && r.top < window.innerHeight &&
                      r.right > 0 && r.left < window.innerWidth;
       try {
-        if(!suspended && onScreen){
+        if(!suspended && !notHome && onScreen){
           TvAds.place(s.id, Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height));
         } else {
           TvAds.clear(s.id);
         }
       } catch(e){}
     });
+  }
+  // The home slot lives between two rows of the home grid, so it is built and torn down with the
+  // home grid itself, not with the channel screen the other two belong to.
+  function ensureHomeSlot(){
+    if(adSlotCount < 3) return;
+    for(var i = 0; i < adSlots.length; i++){ if(adSlots[i].id === "home") return; }
+    var groups = document.getElementById("groups");
+    if(!groups) return;
+    var card = adCard("home", false);
+    var row = el("div","adrow");
+    row.appendChild(card);
+    // index 1: right under الأكثر مشاهدة, so the card is on the first screen without scrolling
+    if(groups.children.length > 1){ groups.insertBefore(row, groups.children[1]); }
+    else { groups.appendChild(row); }
+    adSlots.push({id: "home", el: card, wrap: row});
+  }
+  // Drop one slot for good: the app is told to clear it and its card leaves the DOM with it.
+  function clearAdSlot(id){
+    var keep = [];
+    adSlots.forEach(function(s){
+      if(s.id !== id){ keep.push(s); return; }
+      try{ TvAds.clear(s.id); }catch(e){}
+      var node = s.wrap || s.el;
+      if(node && node.parentNode) node.parentNode.removeChild(node);
+    });
+    adSlots = keep;
   }
   function placeAdSlots(){
     releaseAdSlots();
@@ -1393,7 +1428,9 @@
         adSlots.push({id: "grid", el: g});
       }
     }
-    requestAnimationFrame(syncAdSlots);
+    // slot "home": one MREC card between the rows of the home grid, on the home screen only
+    if(adSlotCount >= 3 && route && route.screen === "home") ensureHomeSlot();
+    queueAdSync();
   }
 
   // ---- two screens: home (no player) and channel (player + ads)
@@ -1404,7 +1441,11 @@
     return null;
   }
   function releaseAdSlots(){
-    adSlots.forEach(function(sl){ try{ TvAds.clear(sl.id); }catch(e){} });
+    adSlots.forEach(function(sl){
+      try{ TvAds.clear(sl.id); }catch(e){}
+      var node = sl.wrap || sl.el;
+      if(node && node.parentNode) node.parentNode.removeChild(node);
+    });
     adSlots = [];
     var host = document.getElementById("adTop");
     if(host) host.innerHTML = "";
@@ -1415,13 +1456,17 @@
     clearWatchdogs();
     destroyPlayback();
     try{ video.removeAttribute("src"); video.load(); }catch(e){}
-    releaseAdSlots();
+    // the channel screen takes its two slots with it; the home slot stays and is re-checked below
+    clearAdSlot("top");
+    clearAdSlot("grid");
     var others = document.getElementById("others");
     if(others) others.innerHTML = "";
     document.getElementById("channel").hidden = true;
     document.getElementById("home").hidden = false;
+    ensureHomeSlot();
     markTiles();
     window.scrollTo(0, 0);
+    queueAdSync();
   }
   function renderOthers(c){
     var host = document.getElementById("others");
@@ -1438,6 +1483,8 @@
   function openChannel(c){
     if(!c) return;
     route = {screen: "channel", id: c.id};
+    // the home ad belongs to the home screen: it must not stay placed behind the channel screen
+    clearAdSlot("home");
     document.getElementById("home").hidden = true;
     document.getElementById("channel").hidden = false;
     window.scrollTo(0, 0);
