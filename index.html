@@ -61,9 +61,11 @@
   .tile.soon .ar{color:#aab4c2}
   .tile.soon .mark.soonbadge{color:#c9d2de; background:rgba(255,255,255,.07); border-color:rgba(255,255,255,.18)}
 
-  /* in-grid ad slot: same footprint as a channel card, so nothing jumps when an ad loads */
+  /* in-grid ad slot: keeps the footprint of a channel card so nothing jumps when an ad loads,
+     but draws nothing itself. The ad is a native view the app lays over this exact rect, and the
+     app shows it only once a network has filled it, so an unfilled slot stays invisible. */
   .tile.ad{
-    background:transparent; border:1px dashed rgba(230,180,85,.35);
+    background:transparent; border:1px solid transparent;
     justify-content:center; gap:6px; cursor:default;
   }
   /* the grid slot is a Start.io MREC (300x250, ratio 1.2): 184 wide, 153 tall, centred in the row */
@@ -1339,9 +1341,13 @@
   function adCard(id, wide){
     var d = el("div", wide ? "adwide" : ("tile ad" + (id === "grid" || id === "home" ? " mrec" : "")));
     d.setAttribute("data-ad-slot", id);
-    d.appendChild(el("div","adlabel", "إعلان · PUB"));
-    d.appendChild(el("div","adar", "مساحة إعلانية"));
-    d.appendChild(el("div","adfr", "Espace publicitaire"));
+    // The grid tiles are an empty footprint on purpose: nothing is drawn there until a network
+    // fills the slot. Only the full-width banner under the player keeps its labelled placeholder.
+    if(wide){
+      d.appendChild(el("div","adlabel", "إعلان · PUB"));
+      d.appendChild(el("div","adar", "مساحة إعلانية"));
+      d.appendChild(el("div","adfr", "Espace publicitaire"));
+    }
     return d;
   }
   // Any overlay the page draws sits under the native banners, so every overlay must suspend
