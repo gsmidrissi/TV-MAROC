@@ -76,9 +76,10 @@
   .adlabel{font-size:11px; letter-spacing:.14em; color:var(--accent2); font-weight:700}
   .adar{font-size:13px; color:#c9d2de; font-weight:600}
   .adfr{font-size:11px; color:var(--muted)}
-  /* the main banner: same width as the player card, directly under it */
+  /* the main banner: same width as the player card, directly under it. Like the grid tiles it
+     keeps its footprint but paints nothing: the app draws the ad over this rect once it fills. */
   .adwide{
-    margin:14px 0 2px; border:1px dashed rgba(230,180,85,.35); border-radius:14px;
+    margin:14px 0 2px; border:1px solid transparent; border-radius:14px;
     padding:16px 12px; min-height:76px; display:flex; flex-direction:column;
     align-items:center; justify-content:center; gap:5px; background:transparent;
   }
@@ -1341,13 +1342,9 @@
   function adCard(id, wide){
     var d = el("div", wide ? "adwide" : ("tile ad" + (id === "grid" || id === "home" ? " mrec" : "")));
     d.setAttribute("data-ad-slot", id);
-    // The grid tiles are an empty footprint on purpose: nothing is drawn there until a network
-    // fills the slot. Only the full-width banner under the player keeps its labelled placeholder.
-    if(wide){
-      d.appendChild(el("div","adlabel", "إعلان · PUB"));
-      d.appendChild(el("div","adar", "مساحة إعلانية"));
-      d.appendChild(el("div","adfr", "Espace publicitaire"));
-    }
+    // Empty on purpose, wide banner included: this div only reserves the rect the native ad will
+    // occupy. Nothing is drawn until a network fills the slot, and the app keeps its own view
+    // hidden until then, so an unfilled slot is invisible.
     return d;
   }
   // Any overlay the page draws sits under the native banners, so every overlay must suspend
