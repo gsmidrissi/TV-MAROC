@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- TV Maroc player - build r25 (channel screen: player on top, channel strip with icons directly under it, ad banner under the strip; channel switches reuse the same player) -->
+<!-- TV Maroc player - build r29 (channel screen: player on top, channel strip with icons directly under it, ad banner under the strip; channel switches reuse the same player; home-only footer with privacy, terms and disclaimer links to the blog) -->
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
@@ -283,6 +283,9 @@
   @media (min-width:720px){ .chitem{width:84px} .chitem .plate{width:68px; height:68px} }
 
   footer{margin:26px 2px 12px; font-size:11px; color:#6c798d; line-height:1.7; text-align:center}
+  /* the footer (list date + legal links) belongs to the home screen: the channel screen ends with
+     the ad banner, so the whole block goes away while a channel is open */
+  #channel:not([hidden]) ~ footer{display:none}
 
   /* one-time "what changed" notice: fixed to the bottom so it never moves the layout or covers the player */
   .toast{
@@ -302,9 +305,13 @@
 
   /* footer links + in-page legal panels (privacy / terms) */
   .legal-links{display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin-top:12px}
-  .legal-links button{
+  .legal-links button, .legal-links a{
     background:var(--surface2); border:1px solid var(--line); color:var(--text);
     border-radius:999px; padding:9px 13px; font-size:12px; font-family:inherit; line-height:1;
+  }
+  .legal-links a{
+    display:inline-flex; align-items:center; text-decoration:none;
+    -webkit-tap-highlight-color:transparent;
   }
   .legal{position:fixed; inset:0; z-index:65; background:#0b0f16; display:none; flex-direction:column}
   .legal.open{display:flex}
@@ -407,8 +414,9 @@
     <span id="footAr"></span><br>
     <span id="footFr"></span>
     <div class="legal-links">
-      <button type="button" data-legal="legalPrivacy">سياسة الخصوصية · Confidentialité</button>
-      <button type="button" data-legal="legalTerms">الشروط والأحكام · Conditions</button>
+      <a href="https://tvmarocapp.blogspot.com/p/privacy-policy.html">سياسة الخصوصية · Confidentialité</a>
+      <a href="https://tvmarocapp.blogspot.com/p/terms-of-use.html">الشروط والأحكام · Conditions</a>
+      <a href="https://tvmarocapp.blogspot.com/p/disclaimer.html">إخلاء المسؤولية · Avis de non-responsabilité</a>
     </div>
   </footer>
 </main>
@@ -1237,7 +1245,7 @@
   // the broadcasters' own player gets the whole screen in the sheet, which is the size it lays out best at
   // ---- footer: ONE source for the date, so the Arabic and French halves cannot disagree.
   // Change LIST_UPDATED whenever the channel list itself is re-checked. Format: YYYY-MM-DD.
-  var LIST_UPDATED = "2026-12-18";
+  var LIST_UPDATED = "2026-12-19";
   var MONTHS_AR = ["يناير","فبراير","مارس","أبريل","ماي","يونيو","يوليوز","غشت","شتنبر","أكتوبر","نونبر","ديسمبر"];
   var MONTHS_FR = ["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];
   function fmtListDate(iso, months){
