@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- TV Maroc player - build r24 (2M Monde via Redge lower ladder + Rotana Cinema/Classic/Clip/Music; streams segment-checked) -->
+<!-- TV Maroc player - build r25 (channel screen: player on top, channel strip with icons directly under it, ad banner under the strip; channel switches reuse the same player) -->
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
@@ -76,11 +76,12 @@
   .adlabel{font-size:11px; letter-spacing:.14em; color:var(--accent2); font-weight:700}
   .adar{font-size:13px; color:#c9d2de; font-weight:600}
   .adfr{font-size:11px; color:var(--muted)}
-  /* the main banner: same width as the player card, directly under it. Like the grid tiles it
-     keeps its footprint but paints nothing: the app draws the ad over this rect once it fills. */
+  /* the main banner: same width as the player card, directly under the channel strip. Like the
+     grid tiles it keeps its footprint but paints nothing: the app draws the ad over this rect
+     once it fills, so an unfilled slot stays invisible. */
   .adwide{
-    margin:14px 0 2px; border:1px solid transparent; border-radius:14px;
-    padding:16px 12px; min-height:76px; display:flex; flex-direction:column;
+    margin:10px 0 0; border:1px solid transparent; border-radius:14px;
+    padding:4px 2px; min-height:62px; display:flex; flex-direction:column;
     align-items:center; justify-content:center; gap:5px; background:transparent;
   }
 
@@ -251,6 +252,36 @@
     position:absolute; bottom:5px; inset-inline-start:6px; font-size:9px; color:var(--accent2);
     background:rgba(230,180,85,.12); border:1px solid rgba(230,180,85,.3); border-radius:6px; padding:1px 4px;
   }
+  /* ---------- channel strip on the channel screen ----------
+     A single row of icons directly under the player: one tap switches the stream, and the playing
+     channel stays highlighted. It scrolls sideways instead of wrapping, so the strip keeps one
+     line of height no matter how many channels are listed. */
+  #othersSec{margin-top:12px}
+  .chstrip{
+    display:flex; gap:10px; align-items:flex-start;
+    overflow-x:auto; overflow-y:hidden; -webkit-overflow-scrolling:touch;
+    padding:2px 2px 10px; scrollbar-width:none;
+  }
+  .chstrip::-webkit-scrollbar{display:none}
+  .chitem{
+    flex:0 0 auto; width:74px; display:flex; flex-direction:column; align-items:center; gap:7px;
+    background:transparent; border:0; padding:0; color:inherit; font-family:inherit;
+    cursor:pointer; text-align:center;
+  }
+  .chitem .plate{
+    width:60px; height:60px; padding:7px; border-radius:15px;
+    border:2px solid transparent; box-shadow:inset 0 0 0 1px var(--line);
+  }
+  .chitem .plate img{max-width:100%; max-height:100%; object-fit:contain; display:block}
+  .chitem .ar{
+    font-size:11px; font-weight:600; line-height:1.25; color:#c9d2de;
+    max-width:100%; overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical;
+  }
+  .chitem[aria-current="true"] .plate{border-color:var(--accent); box-shadow:0 0 0 3px rgba(216,66,60,.16)}
+  .chitem[aria-current="true"] .ar{color:var(--text)}
+  .chitem:active{transform:scale(.97)}
+  @media (min-width:720px){ .chitem{width:84px} .chitem .plate{width:68px; height:68px} }
+
   footer{margin:26px 2px 12px; font-size:11px; color:#6c798d; line-height:1.7; text-align:center}
 
   /* one-time "what changed" notice: fixed to the bottom so it never moves the layout or covers the player */
@@ -363,12 +394,11 @@
     </div>
   </div>
 
-    <div id="adTop"></div>
-
     <section class="group" id="othersSec">
-      <h2>قنوات أخرى<em>Autres chaînes</em></h2>
-      <div class="strip" id="others"></div>
+      <div class="chstrip" id="others"></div>
     </section>
+
+    <div id="adTop"></div>
   </section>
 
 
@@ -993,7 +1023,14 @@
   function start(ch){
     if(!ch) return;
     closeQSheet();
-    destroyPlayback();
+    // Switching channels keeps the same player: the <video> element never leaves the page, and an
+    // hls instance that is already running is reused, so a switch only swaps the source instead of
+    // tearing down the media pipeline. That is what makes the next channel start quickly.
+    var prev = current;
+    var reuse = !!(hls && window.Hls && window.Hls.isSupported() && ch.kind !== "frame" &&
+                   !(prev && prev.kind === "frame") &&
+                   !(ch.kind === "snrt" && !snrtQuery(ch)));
+    if(reuse){ closeSheet(); } else { destroyPlayback(); }
     clearWatchdogs();
     started = false;
     current = ch;
@@ -1022,6 +1059,20 @@
     showLoading();
 
     if(window.Hls && window.Hls.isSupported()){
+      if(reuse && hls){
+        try{
+          // same instance, same media element: stop the old stream, load the new manifest
+          hls.stopLoad();
+          hls.loadSource(src);
+          hls.startLoad();
+          armLoadWatchdog();
+          return;
+        }catch(e){
+          // anything unexpected: fall through and build a fresh instance below
+          try{ hls.destroy(); }catch(e2){}
+          hls = null;
+        }
+      }
       hls = new window.Hls({
         maxBufferLength: 24,
         maxMaxBufferLength: 48,
@@ -1441,15 +1492,9 @@
       host.appendChild(top);
       adSlots.push({id: "top", el: top});
     }
-    // slot "grid": one card between channel rows, in the general grid
-    if(adSlotCount >= 2){
-      var target = document.getElementById("others");
-      if(target){
-        var g = adCard("grid", false);
-        if(target.children.length > 2){ target.insertBefore(g, target.children[2]); } else { target.appendChild(g); }
-        adSlots.push({id: "grid", el: g});
-      }
-    }
+    // The channel screen carries one ad only, the banner under the strip. The old second card
+    // used to sit between channel rows; the strip has no rows any more, and two banners stacked
+    // under it just read as empty boxes, so it is gone. The home slot below still applies.
     // slot "home": one MREC card between the rows of the home grid, on the home screen only
     if(adSlotCount >= 3 && route && route.screen === "home") ensureHomeSlot();
     queueAdSync();
@@ -1490,17 +1535,39 @@
     window.scrollTo(0, 0);
     queueAdSync();
   }
+  // one icon per channel in a single scrolling row: the nearest zapping targets (same category)
+  // come first, the channel that is playing stays in the row and is highlighted
+  function chitem(c, active){
+    var b = el("button","chitem"); b.type="button";
+    b.setAttribute("aria-label", c.ar + " · " + c.fr + (active ? " — قيد التشغيل" : ""));
+    if(active) b.setAttribute("aria-current","true");
+    var pl = el("div","plate");
+    var im = el("img"); im.alt=""; im.loading="lazy"; im.src = c.logo || "";
+    pl.appendChild(im); b.appendChild(pl);
+    b.appendChild(el("div","ar", c.ar));
+    if(!active){ b.onclick = function(){ goChannel(c); }; }
+    return b;
+  }
   function renderOthers(c){
     var host = document.getElementById("others");
     if(!host) return;
     host.innerHTML = "";
-    var list = CH.filter(function(x){ return x.g === c.g && x.id !== c.id; }).slice(0, 6);
-    if(!list.length){ list = CH.filter(function(x){ return x.id !== c.id; }).slice(0, 6); }
-    list.forEach(function(x){
-      var b = tileFor(x);
-      b.onclick = function(){ goChannel(x); };
+    var playable = CH.filter(function(x){ return !x.soon; });
+    var ordered = playable.filter(function(x){ return x.g === c.g; })
+                          .concat(playable.filter(function(x){ return x.g !== c.g; }));
+    var act = null;
+    ordered.forEach(function(x){
+      var b = chitem(x, x.id === c.id);
+      if(x.id === c.id) act = b;
       host.appendChild(b);
     });
+    // bring the playing channel to the middle of the strip without moving the page itself
+    if(act){
+      requestAnimationFrame(function(){
+        try{ act.scrollIntoView({inline:"center", block:"nearest"}); }catch(e){}
+        window.scrollTo(0, 0);
+      });
+    }
   }
   function openChannel(c){
     if(!c) return;
@@ -1509,8 +1576,8 @@
     clearAdSlot("home");
     document.getElementById("home").hidden = true;
     document.getElementById("channel").hidden = false;
-    window.scrollTo(0, 0);
     renderOthers(c);
+    window.scrollTo(0, 0);
     placeAdSlots();
     start(c);
   }
