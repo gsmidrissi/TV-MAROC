@@ -1,0 +1,534 @@
+{
+ "version": 1,
+ "updated": "2026-12-21",
+ "note": "Chaines et radios de TV MAROC. Modifier ce fichier et incrementer version suffit : l'application le relit une fois par jour, sans nouvelle APK.",
+ "channels": [
+  {
+   "id": "2mmonde",
+   "ar": "2M العالمية",
+   "fr": "2M Monde",
+   "kind": "hls",
+   "url": "https://d2qh3gh0k5vp3v.cloudfront.net/v1/master/3722c60a815c199d9c0ef36c5b73da68a62b09d1/cc-n6pess5lwbghr/2M_ES.m3u8",
+   "group": "general"
+  },
+  {
+   "id": "chada",
+   "ar": "شدى تي في",
+   "fr": "Chada TV",
+   "kind": "hls",
+   "url": "https://edge13.vedge.infomaniak.com/livecast/ik:chadatv/manifest.m3u8",
+   "group": "general"
+  },
+  {
+   "id": "aoula",
+   "ar": "الأولى",
+   "fr": "Al Aoula",
+   "kind": "snrt",
+   "official": true,
+   "event": "73_aloula_w1dqfwm",
+   "url": "https://snrt.player.easybroadcast.io/events/73_aloula_w1dqfwm",
+   "group": "general"
+  },
+  {
+   "id": "tamazight",
+   "ar": "تمازيغت",
+   "fr": "Tamazight",
+   "kind": "snrt",
+   "official": true,
+   "event": "73_tamazight_tccybxt",
+   "url": "https://snrt.player.easybroadcast.io/events/73_tamazight_tccybxt",
+   "group": "general"
+  },
+  {
+   "id": "laayoune",
+   "ar": "العيون",
+   "fr": "Laayoune TV",
+   "kind": "snrt",
+   "official": true,
+   "event": "73_laayoune_pgagr52",
+   "url": "https://snrt.player.easybroadcast.io/events/73_laayoune_pgagr52",
+   "group": "general"
+  },
+  {
+   "id": "maghribia",
+   "ar": "المغربية",
+   "fr": "Al Maghribia",
+   "kind": "snrt",
+   "official": true,
+   "event": "73_almaghribia_83tz85q",
+   "url": "https://snrt.player.easybroadcast.io/events/73_almaghribia_83tz85q",
+   "group": "general"
+  },
+  {
+   "id": "arryadia",
+   "ar": "الرياضية",
+   "fr": "Arryadia",
+   "kind": "snrt",
+   "official": true,
+   "event": "73_arryadia_k2tgcj0",
+   "url": "https://snrt.player.easybroadcast.io/events/73_arryadia_k2tgcj0",
+   "group": "sport"
+  },
+  {
+   "id": "medi1mg",
+   "ar": "ميدي 1 تي في المغرب",
+   "fr": "Medi1TV Maghreb",
+   "kind": "hls",
+   "url": "https://cdn.live.easybroadcast.io/abr_corp/83_medi1tv-maghreb_jnbspmg/playlist.m3u8",
+   "group": "news"
+  },
+  {
+   "id": "medi1af",
+   "ar": "ميدي 1 تي في إفريقيا",
+   "fr": "Medi1TV Afrique",
+   "kind": "hls",
+   "url": "https://cdn.live.easybroadcast.io/abr_corp/83_medi1tv-afrique_tm7tu45/playlist.m3u8",
+   "group": "news"
+  },
+  {
+   "id": "medi1ar",
+   "ar": "ميدي 1 تي في العربية",
+   "fr": "Medi1TV Arabic",
+   "kind": "hls",
+   "url": "https://cdn.live.easybroadcast.io/abr_corp/83_medi1tv-arabic_g90v4ec/playlist.m3u8",
+   "group": "news"
+  },
+  {
+   "id": "athaqafia",
+   "ar": "الثقافية",
+   "fr": "Athaqafia",
+   "kind": "snrt",
+   "official": true,
+   "event": "73_arrabia_hthcj4p",
+   "url": "https://snrt.player.easybroadcast.io/events/73_arrabia_hthcj4p",
+   "group": "culture"
+  },
+  {
+   "id": "assadissa",
+   "ar": "السادسة",
+   "fr": "Assadissa",
+   "kind": "snrt",
+   "official": true,
+   "event": "73_assadissa_7b7u5n1",
+   "url": "https://snrt.player.easybroadcast.io/events/73_assadissa_7b7u5n1",
+   "group": "religious"
+  },
+  {
+   "id": "mbc5",
+   "ar": "MBC 5",
+   "fr": "MBC 5",
+   "kind": "hls",
+   "url": "https://shd-gcp-live.edgenextcdn.net/live/bitmovin-mbc-5/ee6b000cee0629411b666ab26cb13e9b/index.m3u8",
+   "group": "general"
+  }
+ ],
+ "radios": [
+  {
+   "id": "radio-mars",
+   "ar": "راديو مارس",
+   "fr": "Radio Mars",
+   "catAr": "موسيقى",
+   "catFr": "Musique",
+   "url": "https://radiomars.ice.infomaniak.ch/radiomars-128.mp3",
+   "kind": "mp3",
+   "kbps": 128,
+   "group": "prive_musique"
+  },
+  {
+   "id": "mfm-radio",
+   "ar": "إم إف إم",
+   "fr": "MFM Radio",
+   "catAr": "عامة",
+   "catFr": "Général",
+   "url": "https://a5.asurahosting.com:7980/radio.mp3",
+   "kind": "mp3",
+   "kbps": 256,
+   "group": "prive_generaliste"
+  },
+  {
+   "id": "hit-radio",
+   "ar": "هيت راديو",
+   "fr": "Hit Radio",
+   "catAr": "موسيقى",
+   "catFr": "Musique",
+   "url": "https://hitradio-maroc.ice.infomaniak.ch/hitradio-maroc-128.mp3",
+   "kind": "mp3",
+   "kbps": 128,
+   "group": "prive_musique"
+  },
+  {
+   "id": "aswat-fm",
+   "ar": "أصوات",
+   "fr": "Aswat FM",
+   "catAr": "عامة",
+   "catFr": "Général",
+   "url": "https://broadcast.ice.infomaniak.ch/aswat-high.mp3",
+   "kind": "mp3",
+   "kbps": 128,
+   "group": "prive_generaliste"
+  },
+  {
+   "id": "med-radio",
+   "ar": "ميد راديو",
+   "fr": "Med Radio",
+   "catAr": "عامة",
+   "catFr": "Général",
+   "url": "https://medradio.ice.infomaniak.ch/medradio-128.mp3",
+   "kind": "mp3",
+   "kbps": 96,
+   "group": "prive_generaliste"
+  },
+  {
+   "id": "chada-fm",
+   "ar": "شذى إف إم",
+   "fr": "Chada FM",
+   "catAr": "عامة",
+   "catFr": "Général",
+   "url": "https://chadafm.ice.infomaniak.ch/chadafm-128.aac",
+   "kind": "mp3",
+   "kbps": 128,
+   "group": "prive_generaliste"
+  },
+  {
+   "id": "atlantic-radio",
+   "ar": "أتلانتيك راديو",
+   "fr": "Atlantic Radio",
+   "catAr": "عامة",
+   "catFr": "Général",
+   "url": "https://atlantic-sonic.nindohost.net:9300/stream",
+   "kind": "mp3",
+   "kbps": 64,
+   "group": "prive_generaliste"
+  },
+  {
+   "id": "medi1-radio",
+   "ar": "ميدي 1",
+   "fr": "Medi1 Radio",
+   "catAr": "عامة",
+   "catFr": "Général",
+   "url": "https://cdn.live.easybroadcast.io/live/83_medi1radio-maghreb_8s9i4bn/playlist.m3u8",
+   "kind": "hls",
+   "kbps": 192,
+   "group": "prive_generaliste"
+  },
+  {
+   "id": "cap-radio",
+   "ar": "كاب راديو",
+   "fr": "Cap Radio",
+   "catAr": "عامة",
+   "catFr": "Général",
+   "url": "https://listen.radioking.com/radio/710810/stream/776366",
+   "kind": "mp3",
+   "kbps": 192,
+   "group": "prive_generaliste"
+  },
+  {
+   "id": "rim-radio",
+   "ar": "ريم راديو",
+   "fr": "RIM Radio",
+   "catAr": "عامة",
+   "catFr": "Général",
+   "url": "https://streaming.rimradio.ma/live",
+   "kind": "mp3",
+   "kbps": 128,
+   "group": "prive_generaliste"
+  },
+  {
+   "id": "radio-plus",
+   "ar": "راديو بلوس",
+   "fr": "Radio Plus",
+   "catAr": "عامة",
+   "catFr": "Général",
+   "url": "https://stream.radio.co/s8cc7a5da4/listen",
+   "kind": "mp3",
+   "kbps": 128,
+   "group": "prive_generaliste"
+  },
+  {
+   "id": "u-radio",
+   "ar": "يو راديو",
+   "fr": "U Radio",
+   "catAr": "موسيقى",
+   "catFr": "Musique",
+   "url": "https://uradio-aac.ice.infomaniak.ch/uradio.aac",
+   "kind": "aac",
+   "kbps": 127,
+   "group": "prive_musique"
+  },
+  {
+   "id": "medina-fm",
+   "ar": "مدينة إف إم",
+   "fr": "Medina FM",
+   "catAr": "موسيقى",
+   "catFr": "Musique",
+   "url": "https://medinafm.ice.infomaniak.ch/medinafm-128.mp3",
+   "kind": "mp3",
+   "kbps": 128,
+   "group": "prive_musique"
+  },
+  {
+   "id": "skyrock-casablanca",
+   "ar": "سكايروك الدار البيضاء",
+   "fr": "Skyrock Casablanca",
+   "catAr": "موسيقى",
+   "catFr": "Musique",
+   "url": "https://icecast.skyrock.net/s/casa_aac_64k",
+   "kind": "aac",
+   "kbps": 128,
+   "group": "prive_musique"
+  },
+  {
+   "id": "radio-star-maroc",
+   "ar": "راديو ستار المغرب",
+   "fr": "Radio Star Maroc",
+   "catAr": "موسيقى",
+   "catFr": "Musique",
+   "url": "https://a2.asurahosting.com:6100/radio.mp3",
+   "kind": "mp3",
+   "kbps": 320,
+   "group": "prive_musique"
+  },
+  {
+   "id": "ness-radio",
+   "ar": "نيس راديو",
+   "fr": "Ness Radio",
+   "catAr": "موسيقى",
+   "catFr": "Musique",
+   "url": "https://radio.nessradio.net:8212/nessradio-hd",
+   "kind": "mp3",
+   "kbps": 256,
+   "group": "prive_musique"
+  },
+  {
+   "id": "radio-azawan",
+   "ar": "أزوان",
+   "fr": "Radio Azawan",
+   "catAr": "أمازيغية",
+   "catFr": "Amazighe",
+   "url": "https://az-maroc.ice.infomaniak.ch/az-maroc-128.mp3",
+   "kind": "mp3",
+   "kbps": 192,
+   "group": "amazigh"
+  },
+  {
+   "id": "only-rai",
+   "ar": "أونلي راي",
+   "fr": "Only Rai",
+   "catAr": "موسيقى",
+   "catFr": "Musique",
+   "url": "https://onlyrai.ice.infomaniak.ch/onlyrai-high.mp3",
+   "kind": "mp3",
+   "kbps": 192,
+   "group": "prive_musique"
+  },
+  {
+   "id": "medi1-tarab",
+   "ar": "ميدي 1 طرب",
+   "fr": "Medi1 Tarab",
+   "catAr": "موسيقى",
+   "catFr": "Musique",
+   "url": "https://cdn.live.easybroadcast.io/medi1radio/Tarab",
+   "kind": "mp3",
+   "kbps": 159,
+   "group": "prive_musique"
+  },
+  {
+   "id": "medi1-hits",
+   "ar": "ميدي 1 هيتس",
+   "fr": "Medi1 Hits",
+   "catAr": "موسيقى",
+   "catFr": "Musique",
+   "url": "https://cdn.live.easybroadcast.io/medi1radio/Hits",
+   "kind": "mp3",
+   "kbps": 178,
+   "group": "prive_musique"
+  },
+  {
+   "id": "medi1-andalouse",
+   "ar": "ميدي 1 أندلسي",
+   "fr": "Medi1 Andalouse",
+   "catAr": "موسيقى",
+   "catFr": "Musique",
+   "url": "https://cdn.live.easybroadcast.io/medi1radio/Andalouse",
+   "kind": "mp3",
+   "kbps": 190,
+   "group": "prive_musique"
+  },
+  {
+   "id": "medi1-classique",
+   "ar": "ميدي 1 كلاسيك",
+   "fr": "Medi1 Classique",
+   "catAr": "موسيقى",
+   "catFr": "Musique",
+   "url": "https://cdn.live.easybroadcast.io/medi1radio/Classique",
+   "kind": "mp3",
+   "kbps": 179,
+   "group": "prive_musique"
+  },
+  {
+   "id": "medina-fm-nostalgie",
+   "ar": "مدينة نوستالجي",
+   "fr": "Medina FM Nostalgie",
+   "catAr": "موسيقى",
+   "catFr": "Musique",
+   "url": "https://medinanachat.ice.infomaniak.ch/medinanachat-128.mp3",
+   "kind": "mp3",
+   "kbps": 128,
+   "group": "prive_musique"
+  },
+  {
+   "id": "medina-fm-tarab",
+   "ar": "مدينة طرب",
+   "fr": "Medina FM Tarab",
+   "catAr": "موسيقى",
+   "catFr": "Musique",
+   "url": "https://medinatarab.ice.infomaniak.ch/medinatarab-128.mp3",
+   "kind": "mp3",
+   "kbps": 128,
+   "group": "prive_musique"
+  },
+  {
+   "id": "medina-fm-andalou",
+   "ar": "مدينة أندلسي",
+   "fr": "Medina FM Andalou",
+   "catAr": "موسيقى",
+   "catFr": "Musique",
+   "url": "https://medinaandalou.ice.infomaniak.ch/medinaandalou-128.mp3",
+   "kind": "mp3",
+   "kbps": 128,
+   "group": "prive_musique"
+  },
+  {
+   "id": "radio-tanger-med",
+   "ar": "راديو طنجة المتوسط",
+   "fr": "Radio Tanger Med",
+   "catAr": "عامة",
+   "catFr": "Général",
+   "url": "https://radiotangermed-22.ice.infomaniak.ch/radiotangermed-22-128.mp3",
+   "kind": "mp3",
+   "kbps": 128,
+   "group": "prive_generaliste"
+  },
+  {
+   "id": "radio-plus-agadir",
+   "ar": "راديو بلوس أكادير",
+   "fr": "Radio Plus Agadir",
+   "catAr": "عامة",
+   "catFr": "Général",
+   "url": "https://stream-158.zeno.fm/bqdbb6hd0neuv",
+   "kind": "mp3",
+   "kbps": 128,
+   "group": "prive_generaliste"
+  },
+  {
+   "id": "radio-plus-marrakech",
+   "ar": "راديو بلوس مراكش",
+   "fr": "Radio Plus Marrakech",
+   "catAr": "عامة",
+   "catFr": "Général",
+   "url": "https://cast5.my-control-panel.com/proxy/marrakec/stream",
+   "kind": "mp3",
+   "kbps": 128,
+   "group": "prive_generaliste"
+  },
+  {
+   "id": "radio-nador",
+   "ar": "راديو الناظور",
+   "fr": "Radio Nador",
+   "catAr": "عامة",
+   "catFr": "Général",
+   "url": "https://stream.zeno.fm/cfuk22ssv4zuv",
+   "kind": "mp3",
+   "kbps": 128,
+   "group": "prive_generaliste"
+  },
+  {
+   "id": "adwaa-fm",
+   "ar": "أضواء إف إم",
+   "fr": "Adwaa FM",
+   "catAr": "موسيقى",
+   "catFr": "Musique",
+   "url": "https://stream.zeno.fm/5bxh2nh0x1zuv",
+   "kind": "mp3",
+   "kbps": 128,
+   "group": "prive_musique"
+  },
+  {
+   "id": "zine-bladi",
+   "ar": "زين بلادي",
+   "fr": "Zine Bladi",
+   "catAr": "موسيقى",
+   "catFr": "Musique",
+   "url": "https://asmaki.ma:8000/radio.mp3",
+   "kind": "aac",
+   "kbps": 98,
+   "group": "prive_musique"
+  },
+  {
+   "id": "radio-yabiladi",
+   "ar": "يابلادي",
+   "fr": "Radio Yabiladi",
+   "catAr": "موسيقى",
+   "catFr": "Musique",
+   "url": "https://radio.yabiladi.com:8002/;stream.mp3",
+   "kind": "mp3",
+   "kbps": 128,
+   "group": "prive_musique"
+  },
+  {
+   "id": "yabiladi-chaabi",
+   "ar": "يابلادي الشعبي",
+   "fr": "Yabiladi Chaabi",
+   "catAr": "موسيقى",
+   "catFr": "Musique",
+   "url": "https://radio.yabiladi.com:8102/;stream.mp3",
+   "kind": "mp3",
+   "kbps": 128,
+   "group": "prive_musique"
+  },
+  {
+   "id": "yabiladi-azawan-amazigh",
+   "ar": "يابلادي أزوان",
+   "fr": "Yabiladi Azawan Amazigh",
+   "catAr": "أمازيغية",
+   "catFr": "Amazighe",
+   "url": "https://radio.yabiladi.com:9002/;stream.mp3",
+   "kind": "mp3",
+   "kbps": 128,
+   "group": "amazigh"
+  },
+  {
+   "id": "achkid-fm",
+   "ar": "أشقيد إف إم",
+   "fr": "Achkid FM",
+   "catAr": "أمازيغية",
+   "catFr": "Amazighe",
+   "url": "https://stream.zeno.fm/7nqu31p6xg0uv",
+   "kind": "mp3",
+   "kbps": 128,
+   "group": "amazigh"
+  },
+  {
+   "id": "radio-sawt-alamal",
+   "ar": "صوت الأمل",
+   "fr": "Radio Sawt Alamal",
+   "catAr": "دينية",
+   "catFr": "Religieux",
+   "url": "https://stream.zeno.fm/qgw73bqh5qruv",
+   "kind": "mp3",
+   "kbps": 128,
+   "group": "religieux"
+  },
+  {
+   "id": "radio-manarat",
+   "ar": "منارات",
+   "fr": "Radio Manarat",
+   "catAr": "دينية",
+   "catFr": "Religieux",
+   "url": "https://listen.radioking.com/radio/252934/stream/297385",
+   "kind": "mp3",
+   "kbps": 192,
+   "group": "religieux"
+  }
+ ]
+}
