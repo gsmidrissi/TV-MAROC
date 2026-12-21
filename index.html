@@ -5,6 +5,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
+<link rel="preconnect" href="https://token.easybroadcast.io" crossorigin>
+<link rel="preconnect" href="https://cdn.live.easybroadcast.io" crossorigin>
+<link rel="preconnect" href="https://d2qh3gh0k5vp3v.cloudfront.net" crossorigin>
+<link rel="dns-prefetch" href="https://token.easybroadcast.io">
+<link rel="dns-prefetch" href="https://cdn.live.easybroadcast.io">
+<link rel="dns-prefetch" href="https://r.eu.cdn-redge.media">
 <meta name="theme-color" content="#000000">
 <title>TV Maroc · التلفزة المغربية</title>
 <style>
@@ -147,10 +153,15 @@
   .fsbtn.qbtn{inset-inline-start:94px}
   .fsbtn.hide{display:none}
   .soundpill{
-    position:absolute; z-index:3; top:50%; inset-inline-start:50%; transform:translate(-50%,-50%);
-    display:none; align-items:center; gap:8px; background:rgba(0,0,0,.72); color:#fff;
-    border:1px solid rgba(232,199,102,.5); border-radius:999px; padding:8px 14px; font-size:12px;
+    position:absolute; z-index:4; top:50%; left:50%; right:auto; transform:translate(-50%,-50%);
+    max-width:calc(100% - 28px); box-sizing:border-box;
+    display:none; align-items:center; justify-content:center; gap:8px; background:rgba(0,0,0,.8); color:#fff;
+    border:1px solid rgba(232,199,102,.5); border-radius:999px; padding:10px 16px; font-size:12.5px;
+    text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
   }
+  /* Voile derriere le repere son : il reste lisible sur n'importe quelle image. */
+  .stage.hint-on::after{content:""; position:absolute; inset:0; z-index:2; pointer-events:none;
+    background:radial-gradient(120% 90% at 50% 50%, rgba(0,0,0,.10), rgba(0,0,0,.42));}
   .soundpill.show{display:inline-flex}
   .overlay{
     position:absolute; inset:0; z-index:2; display:none; flex-direction:column;
@@ -562,7 +573,6 @@
     <h1 class="stitle">الإعدادات</h1>
     <p class="ssub">اللغة، المساعدة، والمعلومات القانونية.</p>
     <div id="settingsBody"></div>
-    <div class="sfoot">TV MAROC 2026 ©</div>
   </section>
 
 </main>
@@ -1059,8 +1069,8 @@
   }
 
   var userGesture = false, playTries = 0;
-  function showSoundHint(){ soundPill.classList.add("show"); }
-  function hideSoundHint(){ soundPill.classList.remove("show"); }
+  function showSoundHint(){ soundPill.classList.add("show"); stage.classList.add("hint-on"); }
+  function hideSoundHint(){ soundPill.classList.remove("show"); stage.classList.remove("hint-on"); }
   function autoplayMuted(){
     if(!current || (current.kind !== "hls" && current.kind !== "snrt")) return;
     video.muted = !userGesture;
@@ -1176,6 +1186,17 @@
       return q.indexOf("token=") === 0 ? q : "";
     }catch(e){ return ""; }
   }
+  // Un jeton SNRT coute un aller-retour HTTPS et il est valable une heure : on le garde.
+  var snrtCache = {};
+  var SNRT_TOKEN_TTL_MS = 45 * 60 * 1000;
+  function snrtToken(ch){
+    if(!ch || !ch.event) return "";
+    var c = snrtCache[ch.event];
+    if(c && (Date.now() - c.at) < SNRT_TOKEN_TTL_MS) return c.q;
+    var q = snrtQuery(ch);
+    if(q) snrtCache[ch.event] = { q: q, at: Date.now() };
+    return q;
+  }
   function stopSnrtRefresh(){ if(snrtTimer){ clearInterval(snrtTimer); snrtTimer = null; } }
   function startSnrtRefresh(){
     stopSnrtRefresh();
@@ -1192,7 +1213,7 @@
     var prev = current;
     var reuse = !!(hls && window.Hls && window.Hls.isSupported() && ch.kind !== "frame" &&
                    !(prev && prev.kind === "frame") &&
-                   !(ch.kind === "snrt" && !snrtQuery(ch)));
+                   !(ch.kind === "snrt" && !snrtToken(ch)));
     if(reuse){ closeSheet(); } else { destroyPlayback(); }
     clearWatchdogs();
     started = false;
@@ -1208,7 +1229,7 @@
 
     var src = ch.url;
     if(ch.kind === "snrt"){
-      var q = snrtQuery(ch);
+      var q = snrtToken(ch);
       if(!q){ showFrameCard(ch); return; }
       src = "https://cdn.live.easybroadcast.io/abr_corp/" + ch.event + "/playlist.m3u8";
       snrtQs = q; snrtEvent = ch.event;
@@ -1236,7 +1257,7 @@
         maxBufferLength: 24, maxMaxBufferLength: 48,
         manifestLoadingTimeOut: 12000, manifestLoadingMaxRetry: 2,
         levelLoadingMaxRetry: 2, fragLoadingMaxRetry: 2, fragLoadingTimeOut: 20000,
-        enableWorker: false, lowLatencyMode: false,
+        enableWorker: true, startFragPrefetch: true, lowLatencyMode: false,
         abrEwmaDefaultEstimate: 1200000, capLevelToPlayerSize: true,
         xhrSetup: function(xhr, url){
           if(snrtQs && url.indexOf("cdn.live.easybroadcast.io") >= 0){
@@ -1244,7 +1265,7 @@
           }
         }
       });
-      hls.on(window.Hls.Events.MANIFEST_PARSED, function(){ updateQBtn(); applyLevelPref(); clearOverlay(); autoplayMuted(); });
+      hls.on(window.Hls.Events.MANIFEST_PARSED, function(){ updateQBtn(); applyLevelPref(); autoplayMuted(); });
       hls.on(window.Hls.Events.LEVEL_SWITCHED, function(){ if(qSheet && qSheet.classList.contains("open")) renderQSheet(); });
       hls.on(window.Hls.Events.ERROR, function(evt, data){
         if(!data || !data.fatal) return;
@@ -1266,6 +1287,10 @@
     armLoadWatchdog();
   }
 
+  video.addEventListener("loadeddata", function(){
+    // Premiere image decodee : c'est seulement la que le voile de chargement peut partir.
+    if(ovInner.querySelector(".spinner")) clearOverlay();
+  });
   video.addEventListener("playing", function(){
     clearOverlay(); setState("playing");
     if(video.muted){ showSoundHint(); } else { hideSoundHint(); }
@@ -1403,6 +1428,36 @@
     }
     placeAdSlots();
     markCards();
+    setTimeout(warmUp, 900);
+  }
+  // Chauffe le lecteur pendant que l'utilisateur regarde encore la grille : jetons SNRT et
+  // playlists des quatre chaines les plus regardees, payes avant le clic.
+  var warmDone = false;
+  function warmUp(){
+    if(warmDone) return;
+    warmDone = true;
+    var delay = 1200;
+    CH.forEach(function(ch){
+      if(ch.kind !== "snrt" || !ch.event) return;
+      setTimeout(function(){ try{ snrtToken(ch); }catch(e){} }, delay);
+      delay += 180;
+    });
+    MOST.slice(0, 4).forEach(function(id){
+      var ch = byId(id);
+      if(!ch || !ch.url) return;
+      setTimeout(function(){
+        try{
+          var u = ch.url;
+          if(ch.kind === "snrt"){
+            var q = snrtToken(ch);
+            if(!q) return;
+            u = "https://cdn.live.easybroadcast.io/abr_corp/" + ch.event + "/playlist.m3u8?" + q;
+          }
+          fetch(u, { mode: "cors", cache: "no-store", credentials: "omit" });
+        }catch(e){}
+      }, delay);
+      delay += 220;
+    });
   }
   function soonById(id){ for(var i=0;i<SOON.length;i++){ if(SOON[i].id===id) return SOON[i]; } return null; }
   function markCards(){
