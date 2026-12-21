@@ -45,7 +45,8 @@
       #000;
     border-bottom:1px solid rgba(232,199,102,.20);
   }
-  .brand{display:flex; align-items:center; gap:10px; min-width:0}
+  .brand{display:flex; align-items:center; gap:10px; min-width:0; flex:0 0 auto}
+  .brand .wm{min-width:max-content}
   .brand .wm{display:flex; flex-direction:column; align-items:center; gap:3px}
   .brand .name{font-size:18px; font-weight:800; letter-spacing:.5px; line-height:1; white-space:nowrap}
   .brand .name b{color:var(--gold); font-weight:800}
@@ -118,7 +119,9 @@
   /* ad slots: keep the rect, draw nothing (the app lays a native view over it) */
   .adrow{display:flex; justify-content:center; margin-top:22px}
   .tile.ad{background:transparent; border:1px solid transparent}
+  .grid > .card:last-child:nth-child(odd){grid-column:1 / -1; justify-self:center; width:calc(50% - 5px)}
   .tile.ad.mrec{grid-column:auto; width:auto; height:auto; min-height:0; margin:0; align-self:stretch; border-radius:14px; aspect-ratio:228/207}
+  .tile.ad.rcard{grid-column:auto; width:auto; height:auto; min-height:0; margin:0; align-self:stretch; border-radius:14px; aspect-ratio:114/141}
   .adwide{margin:10px 0 0; border:1px solid transparent; border-radius:14px; padding:4px 2px; min-height:62px}
 
   /* ---------- TV channel screen ---------- */
@@ -284,8 +287,14 @@
   .rtile{display:block; width:100%; padding:0; text-align:center; background:var(--surface);
     border:1px solid #1b1b1b; border-radius:14px; overflow:hidden}
   .rtile .plate{display:flex; align-items:center; justify-content:center; aspect-ratio:1/1;
-    padding:10px; background:#0d0d0d}
-  .rtile .plate img{max-width:100%; max-height:100%; width:auto; height:auto; object-fit:contain; display:block}
+    padding:6px; background:#0d0d0d}
+  /* Les logos radio sont des images de 68 px : sans largeur imposee le
+     navigateur les affiche a leur taille native et elles paraissent
+     minuscules. On impose 78 % de la tuile, proportions conservees. */
+  .rtile .plate img{width:78%; height:78%; object-fit:contain; display:block}
+  /* Logos dessines en gris sombre sans fond : illisibles sur la tuile noire.
+     Une plaque claire derriere eux, et seulement derriere eux. */
+  .rtile .plate.lit img{background:#f4f4f4; border-radius:10px; padding:5px; box-sizing:border-box}
   .rtile .nm{display:block; padding:7px 5px 8px; background:#0a0a0a; font-size:10.5px; font-weight:700;
     color:#e9e9e9; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:1.2}
   .rtile.playing{border-color:rgba(232,199,102,.75); box-shadow:0 0 0 1px rgba(232,199,102,.35)}
@@ -357,6 +366,8 @@
   .sfoot{margin:26px 0 6px; text-align:center; font-size:11px; color:#6f767e}
 
   /* ---------- bottom nav ---------- */
+  body.app-tabs main{padding-bottom:14px}
+  body.app-tabs .tabbar{display:none !important}
   .tabbar{
     position:fixed; inset-inline:0; bottom:0; z-index:40;
     height:calc(var(--navh) + env(safe-area-inset-bottom));
@@ -865,9 +876,27 @@
   /* ================= ad slots (unchanged contract with the app) =================
      window.TvAds = {version(), slots(), place(id,left,top,width,height), clear(id), modal(bool)}
      Slot ids: "top" (full width, under the player), "home" (MREC between the home rows). */
+  /* L'application peut dessiner sa propre barre d'onglets : elle nous le dit,
+     et la page masque la sienne pour qu'il n'y en ait jamais deux. */
+  window.TvChrome = { tabs: function(hide){
+    try{
+      var t = document.getElementById("tabbar");
+      if(t) t.style.display = hide ? "none" : "";
+      document.body.classList.toggle("app-tabs", !!hide);
+    }catch(e){}
+  } };
+
   var adSlots = [], adSlotCount = 0;
   var openOverlays = {};
   var route = {screen:"home", id:null, station:null};
+
+  /* L'ecran courant : la seule source de verite est le routeur de la page.
+     La copie locale ci-dessus ne suit pas les changements d'onglet. */
+  function adScreen(){
+    try{ if(window.TvScreen) return window.TvScreen; }catch(e){}
+    try{ if(typeof M !== "undefined" && M && M.getRoute) return M.getRoute().screen; }catch(e){}
+    return route && route.screen;
+  }
 
   function adsAvailable(){
     try {
@@ -910,8 +939,7 @@
     var suspended = adsSuspended();
     adSlots.forEach(function(s){
       if(!s.el || !s.el.isConnected){ try { TvAds.clear(s.id); } catch(e){} return; }
-      var notHome = (s.id === "home" && !(route && route.screen === "home")) ||
-                    (s.id === "radio" && !(route && route.screen === "radio"));
+      var notHome = false;
       var laidOut = s.el.getClientRects().length > 0 && s.el.offsetParent !== null;
       var r = s.el.getBoundingClientRect();
       var onScreen = laidOut && r.width >= 40 && r.height >= 20 &&
@@ -931,8 +959,24 @@
     if(adRaf) return;
     adRaf = requestAnimationFrame(function(){ adRaf = 0; syncAdSlots(); });
   }
+  /* La native a repondu qu'elle n'a rien a servir : la case disparait et ne
+     revient pas, meme apres un nouveau rendu de l'ecran. */
+  var cardGone = {};
+  window.TvCard = { none: function(id){
+    if(!id) return;
+    cardGone[id] = true;
+    var keep = [];
+    adSlots.forEach(function(s){
+      if(s.id !== id){ keep.push(s); return; }
+      try{ TvAds.clear(s.id); }catch(e){}
+      if(s.el && s.el.parentNode) s.el.parentNode.removeChild(s.el);
+    });
+    adSlots = keep;
+  } };
+
   function ensureHomeSlot(){
-    if(adSlotCount < 3) return;
+    if(adsAvailable() < 3) return;
+    if(cardGone["home"]) return;
     for(var i = 0; i < adSlots.length; i++){ if(adSlots[i].id === "home") return; }
     var groups = $("groups");
     if(!groups) return;
@@ -945,6 +989,33 @@
     host.appendChild(card);
     adSlots.push({id:"home", el:card});
   }
+
+  /* Cartes publicitaires de la grille radio : deux cellules, une au milieu des
+     tuiles et une a la fin de la grille. La grille n'a pas de case libre a coup
+     sur (37 radios, 3 par ligne) : c'est la carte qui reserve sa cellule. */
+  function radioCard(id, grid, anchor){
+    if(cardGone[id]) return;
+    for(var i = 0; i < adSlots.length; i++){ if(adSlots[i].id === id) return; }
+    var card = adCard(id, false);
+    card.className = "tile ad rcard";
+    if(anchor && anchor.parentNode) anchor.parentNode.insertBefore(card, anchor.nextSibling);
+    else grid.appendChild(card);
+    adSlots.push({id:id, el:card});
+  }
+  function ensureRadioSlot(){
+    if(adsAvailable() < 4) return;
+    var grid = $("rlist");
+    if(!grid) return;
+    var tiles = grid.querySelectorAll(".rtile");
+    // au milieu : apres la sixieme tuile, donc dans l'ecran sans defiler
+    radioCard("radio", grid, tiles.length > 6 ? tiles[5] : null);
+    // a la fin de la grille
+    radioCard("radio2", grid, null);
+  }
+  /* Les listes se redessinent hors du module publicitaire : il expose donc
+     une seule fonction pour reposer ses cases. */
+  window.TvAdsLayout = function(){ try{ ensureHomeSlot(); ensureRadioSlot(); }catch(e){} };
+  window.TvAdsPlace = function(){ try{ placeAdSlots(); }catch(e){} };
   function clearAdSlot(id){
     var keep = [];
     adSlots.forEach(function(s){
@@ -978,14 +1049,10 @@
       host.appendChild(top);
       adSlots.push({id:"top", el:top});
     }
-    var rHost = $("adRadio");
-    if(rHost && adSlotCount >= 4){
-      rHost.innerHTML = "";
-      var rcard = adCard("radio", true);
-      rHost.appendChild(rcard);
-      adSlots.push({id:"radio", el:rcard});
-    }
-    if(adSlotCount >= 3 && route && route.screen === "home") ensureHomeSlot();
+    // La pub radio n'est plus un bandeau au-dessus de la grille : c'est une
+    // carte posee au milieu des tuiles, meme empreinte qu'une tuile.
+    ensureHomeSlot();
+    ensureRadioSlot();
     queueAdSync();
   }
   /* ================= mise a jour de l'application =================
@@ -1700,7 +1767,7 @@
     placeAdSlots:placeAdSlots, queueAdSync:queueAdSync, overlayOpened:overlayOpened,
     overlayClosed:overlayClosed, openLegal:openLegal, closeLegal:closeLegal,
     el:el, byId:byId, waveMark:waveMark, svgURI:svgURI, wmLogo:wmLogo, name:namePair,
-    setRoute:function(r){ route = r; }, setCat:setCat, getRoute:function(){ return route; },
+    setRoute:function(r){ route = r; try{ window.TvScreen = r && r.screen; }catch(e){} }, setCat:setCat, getRoute:function(){ return route; },
     initNotice:initNotice
   };
 })();
@@ -1738,6 +1805,14 @@
     return i;
   }
 
+  /* Logos radio sans fond clair et dessines en gris sombre : sur la tuile
+     noire ils ne se lisent pas. Ceux-la recoivent une plaque claire.
+     Les autres ont deja leur propre plaque blanche dans l'image. */
+  var LIT_LOGOS = {
+    "cap-radio":1, "atlantic-radio":1, "radio-plus":1, "radio-plus-agadir":1,
+    "radio-yabiladi":1, "radio-sawt-alamal":1, "radio-manarat":1
+  };
+
   function renderList(){
     var host = $("rlist");
     host.innerHTML = "";
@@ -1746,7 +1821,7 @@
       b.type = "button";
       b.setAttribute("aria-label", s.ar + " \u00b7 " + s.fr);
       b.setAttribute("data-id", s.id);
-      var plate = el("span","plate");
+      var plate = el("span","plate" + (LIT_LOGOS[s.id] ? " lit" : ""));
       var lim = logoImg(s, 0);
       if(lim) plate.appendChild(lim); else plate.innerHTML = M.waveMark(30, 20);
       var nm = el("span","nm");
@@ -1755,6 +1830,7 @@
       b.onclick = function(){ openStation(s, true); };
       host.appendChild(b);
     });
+    try{ if(window.TvAdsLayout) window.TvAdsLayout(); }catch(e){}
   }
 
   function setPlayIcons(){
@@ -1965,7 +2041,7 @@
   function icon(name){
     return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + (ICONS[name]||"") + "</svg>";
   }
-  var VERSION = "6.5.6";
+  var VERSION = "6.6.0";
 
   function buildSettings(){
     var host = $("settingsBody");
@@ -2037,7 +2113,7 @@
       try{ history.replaceState({tab:"radio"}, "", "#radio"); }catch(e){}
       M.setRoute({screen:"radio", id:null, station:curStation ? curStation.id : null});
       M.showScreen("radio"); M.setTab("radio");
-      renderList(); placeAdSlots(); window.scrollTo(0,0); updateMini();
+      renderList(); window.TvAdsPlace(); window.scrollTo(0,0); updateMini();
       return;
     }
     if(name === "settings"){
