@@ -118,7 +118,7 @@
   /* ad slots: keep the rect, draw nothing (the app lays a native view over it) */
   .adrow{display:flex; justify-content:center; margin-top:22px}
   .tile.ad{background:transparent; border:1px solid transparent}
-  .tile.ad.mrec{grid-column:1 / -1; width:300px; height:250px; min-height:250px; margin:0 auto; align-self:center}
+  .tile.ad.mrec{grid-column:auto; width:auto; height:auto; min-height:0; margin:0; align-self:stretch; border-radius:14px; aspect-ratio:228/207}
   .adwide{margin:10px 0 0; border:1px solid transparent; border-radius:14px; padding:4px 2px; min-height:62px}
 
   /* ---------- TV channel screen ---------- */
@@ -279,6 +279,17 @@
   .rrow.playing .ar{color:var(--gold)}
   .rrow .meta{font-size:10.5px; color:var(--muted); margin-top:2px; white-space:normal; overflow-wrap:anywhere; line-height:1.5; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden}
   .rrow .meta i{color:var(--gold); font-style:normal; margin-inline-end:5px}
+  /* radio : grille de logos, trois par ligne */
+  .rgrid{display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin:8px 0 0}
+  .rtile{display:block; width:100%; padding:0; text-align:center; background:var(--surface);
+    border:1px solid #1b1b1b; border-radius:14px; overflow:hidden}
+  .rtile .plate{display:flex; align-items:center; justify-content:center; aspect-ratio:1/1;
+    padding:10px; background:#0d0d0d}
+  .rtile .plate img{max-width:100%; max-height:100%; width:auto; height:auto; object-fit:contain; display:block}
+  .rtile .nm{display:block; padding:7px 5px 8px; background:#0a0a0a; font-size:10.5px; font-weight:700;
+    color:#e9e9e9; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:1.2}
+  .rtile.playing{border-color:rgba(232,199,102,.75); box-shadow:0 0 0 1px rgba(232,199,102,.35)}
+  .rtile.playing .nm{color:var(--gold)}
   .rnote{margin:14px 0 0; font-size:11px; color:#7d848c; line-height:1.7}
 
   /* radio player */
@@ -430,6 +441,19 @@
   .toast .t-x{width:28px; height:28px; border-radius:8px; background:#1d1d1d; font-size:13px}
   .toast b{color:var(--gold)}
 
+  /* avis de mise a jour */
+  .updbar{position:fixed; inset-inline:8px; top:calc(78px + env(safe-area-inset-top)); z-index:45;
+    display:flex; align-items:center; gap:10px; padding:10px 12px;
+    background:#111; border:1px solid rgba(232,199,102,.45); border-radius:14px;
+    box-shadow:0 8px 24px rgba(0,0,0,.5)}
+  .updbar .u-txt{flex:1 1 auto; min-width:0; display:flex; flex-direction:column; gap:2px}
+  .updbar .u-txt b{font-size:12.5px; color:var(--gold)}
+  .updbar .u-txt span{font-size:11px; color:var(--muted)}
+  .updbar .u-go{flex:0 0 auto; background:linear-gradient(180deg,var(--gold2),var(--gold)); color:#141414;
+    font-size:12px; font-weight:800; border-radius:999px; padding:7px 14px}
+  .updbar .u-x{flex:0 0 auto; width:26px; height:26px; border-radius:50%; background:var(--surface2);
+    border:1px solid #2a2a2a; color:var(--muted); font-size:14px; line-height:1}
+
   /* station logos */
   .logo{background:transparent; border:0; overflow:hidden}
   .logo .lgimg{width:100%; height:100%; object-fit:contain; display:block; border-radius:10px}
@@ -524,7 +548,8 @@
     <div class="rtop"><span class="pillbtn">◂ <span>إذاعات</span></span></div>
     <h1 class="rtitle">الراديو</h1>
     <p class="rsub">إذاعات مغربية تبث مباشرة، بدون حساب ولا اشتراك.</p>
-    <div class="rlist" id="rlist"></div>
+    <div id="adRadio"></div>
+    <div class="rgrid" id="rlist"></div>
     <p class="rnote">الصوت كيبقى خدام حتى إلا تنقلت لصفحة أخرى فالتطبيق. التشغيل فـ الخلفية من بعد ما تسد التطبيق كيجي فالتحديث الجاي.</p>
   </section>
 
@@ -850,7 +875,7 @@
       if(Number(TvAds.version()) < 1) return 0;
       var n = parseInt(TvAds.slots(), 10);
       if(isNaN(n)) return 0;
-      return Math.max(0, Math.min(3, n));
+      return Math.max(0, Math.min(4, n));
     } catch(e){ return 0; }
   }
   function adCard(id, wide){
@@ -886,7 +911,7 @@
     adSlots.forEach(function(s){
       if(!s.el || !s.el.isConnected){ try { TvAds.clear(s.id); } catch(e){} return; }
       var notHome = (s.id === "home" && !(route && route.screen === "home")) ||
-                    (s.id === "radio" && !(route && route.screen === "rplayer"));
+                    (s.id === "radio" && !(route && route.screen === "radio"));
       var laidOut = s.el.getClientRects().length > 0 && s.el.offsetParent !== null;
       var r = s.el.getBoundingClientRect();
       var onScreen = laidOut && r.width >= 40 && r.height >= 20 &&
@@ -899,6 +924,8 @@
       } catch(e){}
     });
   }
+  setTimeout(updateCheck, 2500);
+
   var adRaf = 0;
   function queueAdSync(){
     if(adRaf) return;
@@ -936,19 +963,9 @@
     });
     adSlots = [];
     var host = $("adTop"); if(host) host.innerHTML = "";
-    var rhost = $("rAdTop");
-    if(rhost){
-      // Emplacement publicitaire du lecteur radio : la page vidait ce
-      // conteneur a chaque affichage, on y remet la tuile et on
-      // l'enregistre pour que les mises a jour d'emplacements la voient.
-      rhost.innerHTML = "";
-      var rcard = adCard("radio", true);
-      rhost.appendChild(rcard);
-      var kept = [];
-      for(var i3 = 0; i3 < adSlots.length; i3++){ if(adSlots[i3].id !== "radio") kept.push(adSlots[i3]); }
-      adSlots = kept;
-      adSlots.push({id:"radio", el:rcard});
-    }
+    // L'emplacement radio vit maintenant dans la liste des radios (adRadio).
+    var rhost = $("rAdTop"); if(rhost) rhost.innerHTML = "";
+    var rlist = $("adRadio"); if(rlist) rlist.innerHTML = "";
   }
   function placeAdSlots(){
     releaseAdSlots();
@@ -971,6 +988,60 @@
     if(adSlotCount >= 3 && route && route.screen === "home") ensureHomeSlot();
     queueAdSync();
   }
+  /* ================= mise a jour de l'application =================
+     Source de verite : une page du blog, une ligne du type
+       TV MAROC TNT HD 6.5.6 https://...
+     Lue une fois par jour au lancement. Aucun telechargement ni
+     installation automatique : un avis avec un bouton, rien de plus. */
+  var UPD_PAGE = "https://tvmarocapp.blogspot.com/p/version.html";
+  var UPD_KEY  = "tvm_upd_day";
+  function verParts(v){
+    var p = String(v || "").split(".");
+    var out = [];
+    for(var i = 0; i < 3; i++){ out.push(parseInt(p[i], 10) || 0); }
+    return out;
+  }
+  function verNewer(a, b){
+    var x = verParts(a), y = verParts(b);
+    for(var i = 0; i < 3; i++){
+      if(x[i] > y[i]) return true;
+      if(x[i] < y[i]) return false;
+    }
+    return false;
+  }
+  function showUpdateBar(version, url){
+    if($("updbar")) return;
+    var bar = el("div", "updbar");
+    bar.id = "updbar";
+    var txt = el("div", "u-txt");
+    txt.appendChild(el("b", null, "\u062a\u062d\u062f\u064a\u062b \u062c\u062f\u064a\u062f " + version));
+    txt.appendChild(el("span", null, "\u0645\u062a\u0648\u0641\u0631 \u0625\u0635\u062f\u0627\u0631 \u0623\u062d\u062f\u062b \u0645\u0646 \u0627\u0644\u062a\u0637\u0628\u064a\u0642"));
+    var go = el("a", "u-go", "\u062a\u062d\u0645\u064a\u0644");
+    go.setAttribute("href", url);
+    var x = el("button", "u-x", "\u00d7");
+    x.type = "button";
+    x.setAttribute("aria-label", "\u0625\u063a\u0644\u0627\u0642");
+    x.onclick = function(){ if(bar.parentNode) bar.parentNode.removeChild(bar); };
+    bar.appendChild(txt); bar.appendChild(go); bar.appendChild(x);
+    document.body.appendChild(bar);
+  }
+  function updateCheck(){
+    try{
+      if(!window.AppInfo || typeof AppInfo.versionName !== "function") return;
+      var day = new Date().toISOString().slice(0, 10);
+      try{ if(localStorage.getItem(UPD_KEY) === day) return; }catch(e){}
+      fetch(UPD_PAGE + "?t=" + Date.now(), { cache: "no-store" }).then(function(r){
+        return r.text();
+      }).then(function(txt){
+        try{ localStorage.setItem(UPD_KEY, day); }catch(e){}
+        var m = /TV MAROC TNT HD\s+([0-9]+(?:\.[0-9]+)+)\s+(https?:\/\/[^\s<"']+)/.exec(txt || "");
+        if(!m) return;
+        if(!verNewer(m[1], AppInfo.versionName())) return;
+        showUpdateBar(m[1], m[2]);
+      }).catch(function(){});
+    }catch(e){}
+  }
+
   window.addEventListener("scroll", queueAdSync, {passive:true});
   window.addEventListener("resize", queueAdSync);
   window.addEventListener("orientationchange", queueAdSync);
@@ -1671,25 +1742,16 @@
     var host = $("rlist");
     host.innerHTML = "";
     M.ST.forEach(function(s, i){
-      var b = el("button","rrow" + (curStation && curStation.id === s.id ? " playing" : ""));
+      var b = el("button","rtile" + (curStation && curStation.id === s.id ? " playing" : ""));
       b.type = "button";
-      b.setAttribute("aria-label", s.ar + " · " + s.fr);
+      b.setAttribute("aria-label", s.ar + " \u00b7 " + s.fr);
       b.setAttribute("data-id", s.id);
-      var play = el("span","play", curStation && curStation.id === s.id && radioPlaying ? "❚❚" : "▶");
-      var lg = el("div","logo");
-      var lim = logoImg(s, 34);
-      if(lim) lg.appendChild(lim); else lg.innerHTML = M.waveMark(26, 18);
-      var txt = el("div","txt");
-      var tl = el("div","ar");
-      if(M.name) tl.appendChild(M.name(s.ar, s.fr)); else tl.textContent = s.ar;
-      txt.appendChild(tl);
-      var meta = el("div","meta");
-      meta.appendChild(el("i", null, "●"));
-      meta.appendChild(el("span", null, "بث مباشر"));
-      meta.appendChild(document.createTextNode(" · "));
-      meta.appendChild(el("span", null, s.catAr));
-      txt.appendChild(meta);
-      b.appendChild(lg); b.appendChild(txt); b.appendChild(play);
+      var plate = el("span","plate");
+      var lim = logoImg(s, 0);
+      if(lim) plate.appendChild(lim); else plate.innerHTML = M.waveMark(30, 20);
+      var nm = el("span","nm");
+      if(M.name) nm.appendChild(M.name(s.ar, s.fr)); else nm.textContent = s.ar;
+      b.appendChild(plate); b.appendChild(nm);
       b.onclick = function(){ openStation(s, true); };
       host.appendChild(b);
     });
@@ -1699,13 +1761,11 @@
     var icon = radioPlaying ? "❚❚" : "▶";
     var main = $("rPlay"); if(main) main.textContent = icon;
     var mini = $("miniPlay"); if(mini) mini.textContent = icon;
-    var rows = document.querySelectorAll("#rlist .rrow");
+    var rows = document.querySelectorAll("#rlist .rtile");
     for(var i=0;i<rows.length;i++){
       var row = rows[i];
-      var sp = row.querySelector(".play");
       var isCur = curStation && row.getAttribute("data-id") === curStation.id;
       row.classList.toggle("playing", !!isCur);
-      if(sp) sp.textContent = isCur && radioPlaying ? "❚❚" : "▶";
     }
     document.querySelectorAll("#rsug .item").forEach(function(it){
       it.classList.toggle("playing", curStation && it.getAttribute("data-id") === curStation.id);
@@ -1905,7 +1965,7 @@
   function icon(name){
     return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + (ICONS[name]||"") + "</svg>";
   }
-  var VERSION = "6.5.5";
+  var VERSION = "6.5.6";
 
   function buildSettings(){
     var host = $("settingsBody");
@@ -1977,7 +2037,7 @@
       try{ history.replaceState({tab:"radio"}, "", "#radio"); }catch(e){}
       M.setRoute({screen:"radio", id:null, station:curStation ? curStation.id : null});
       M.showScreen("radio"); M.setTab("radio");
-      renderList(); window.scrollTo(0,0); updateMini();
+      renderList(); placeAdSlots(); window.scrollTo(0,0); updateMini();
       return;
     }
     if(name === "settings"){
